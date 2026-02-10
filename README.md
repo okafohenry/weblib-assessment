@@ -34,3 +34,8 @@ This workspace contains a Table Widget implementation located under `src/app/tab
 
 
 The implementation uses Angular standalone components and a signals-based `TableState` service. See `src/app/table-widget/state` for the store and `src/app/table-widget` for components.
+
+
+## Github
+
+This file can be found on the master branch
