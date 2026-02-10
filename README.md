@@ -1,59 +1,36 @@
-# TableWidget
+# Table Widget
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.3.
+This workspace contains a reusable Table Widget built with Angular standalone components and a signals-based TableState store. The project focuses on architecture, state management, testability and accessibility rather than visual polish.
 
-## Development server
+## What is included
 
-To start a local development server, run:
+- `TableWidgetComponent` — container/smart component wiring the pieces
+- `FilterBarComponent` — search, status multi-select, and clear filters (expandable)
+- `DataTableComponent` — table rendering, selection, pagination, sorting, column reordering
+- `InlineEditComponent` — editable cell for the `name` column
+- `NewActionsMenuComponent` — row/contextual actions applying to hovered or selected rows
+- `TableState` — signals-based store (query state + UI state) and derived selectors
 
-```bash
-ng serve
-```
+## Architecture choices
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- Standalone components for easier reuse.
+- Angular Signals for state: `TableState` exposes query, selection, UI state as signals and computed signals for filtered/paged rows.
+- Separation of concerns: UI transient state (open dropdowns, hovered row, editing) vs query state (filters, sorting, pagination, column order).
 
-## Code scaffolding
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
-```bash
-ng generate component component-name
-```
+The repository contains unit tests for the `TableState` store.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Tests & Quality
 
-```bash
-ng generate --help
-```
+- Unit tests were added for core store behaviors: filter state, search history, status filtering, column reorder, and inline editing save/cancel.
+- Next steps: add component or e2e tests (Cypress or Playwright) for contextual actions, More Filters toggling, and custom date range filtering.
 
-## Building
 
-To build the project run:
 
-```bash
-ng build
-```
+## Table Widget 
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+This workspace contains a Table Widget implementation located under `src/app/table-widget`.
 
-## Running unit tests
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The implementation uses Angular standalone components and a signals-based `TableState` service. See `src/app/table-widget/state` for the store and `src/app/table-widget` for components.
