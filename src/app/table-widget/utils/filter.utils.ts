@@ -1,5 +1,5 @@
 import { Server } from '../data/mock-server.definition';
-import { FilterState } from '../state/table-query.model';
+import { FilterState, LastUpdatedFilter } from '../state/table-query.model';
 
 export function applyFilters(rows: Server[], filters: FilterState): Server[] {
   let result = rows;
@@ -25,34 +25,37 @@ export function applyFilters(rows: Server[], filters: FilterState): Server[] {
 
   // status: array of values or special 'Warnings'
   if (filters.status && Array.isArray(filters.status) && filters.status.length) {
+    const statusVals = filters.status as string[];
     result = result.filter((r) => {
-      if (filters.status.includes('Warnings'))
-        return r.warningsCount > 0 || r.status === 'Warnings';
-      return filters.status.includes(r.status);
+      if (statusVals.includes('Warnings')) return r.warningsCount > 0 || r.status === 'Warnings';
+      return statusVals.includes(r.status as string);
     });
   }
 
   // asset multi-select
   if (filters.asset && Array.isArray(filters.asset) && filters.asset.length) {
-    result = result.filter((r) => filters.asset.includes(r.assetName));
+    const assetVals = filters.asset as string[];
+    result = result.filter((r) => assetVals.includes(r.assetName));
   }
 
   // type -> serverType
   if (filters.type && Array.isArray(filters.type) && filters.type.length) {
-    result = result.filter((r) => filters.type.includes(r.serverType));
+    const typeVals = filters.type as string[];
+    result = result.filter((r) => typeVals.includes(r.serverType));
   }
 
   if (filters.license && Array.isArray(filters.license) && filters.license.length) {
-    result = result.filter((r) => filters.license.includes(r.license));
+    const licVals = filters.license as string[];
+    result = result.filter((r) => licVals.includes(r.license));
   }
 
   if (filters.hardware && Array.isArray(filters.hardware) && filters.hardware.length) {
-    result = result.filter((r) => filters.hardware.includes(r.hardware));
+    const hwVals = filters.hardware as string[];
+    result = result.filter((r) => hwVals.includes(r.hardware));
   }
 
-
   if (filters.lastUpdated && typeof filters.lastUpdated === 'object') {
-    const f: any = filters.lastUpdated;
+    const f = filters.lastUpdated as LastUpdatedFilter;
     const now = Date.now();
     if (f.range === '24h') {
       result = result.filter((r) => now - new Date(r.lastCommDate).getTime() <= 24 * 3600 * 1000);

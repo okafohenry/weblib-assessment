@@ -1,6 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableState } from '../state/table-state.store';
+import { TableActionEvent } from '../state/table-action.model';
 
 @Component({
   standalone: true,
@@ -31,6 +32,7 @@ import { TableState } from '../state/table-state.store';
 })
 export class NewActionsMenuComponent {
   @Input() rowId!: string;
+  @Output() action = new EventEmitter<TableActionEvent>();
   openMenu = false;
 
   constructor(private store: TableState) {}
@@ -38,7 +40,10 @@ export class NewActionsMenuComponent {
   do(action: string) {
     const selected = Array.from(this.store.selection());
     const targets = selected.length ? selected : [this.rowId];
+    
     this.store.performAction(action, targets);
+    const rows = this.store.filtered().filter((r) => targets.includes(r.id));
+    this.action.emit({ action: action as TableActionEvent['action'], targetRows: rows });
     this.openMenu = false;
   }
 }

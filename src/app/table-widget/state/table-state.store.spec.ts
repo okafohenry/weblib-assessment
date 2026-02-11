@@ -22,14 +22,14 @@ describe('TableState', () => {
   });
 
   it('setFilter updates query state and reset page', () => {
-    store.setFilter('asset' as any, ['Paris-1']);
+    store.setFilter('asset', ['Paris-1']);
     const q = store.query();
     expect(q.filters.asset).toEqual(['Paris-1']);
     expect(q.pagination.page).toBe(0);
   });
 
   it('clearFilters resets filters', () => {
-    store.setFilter('asset' as any, ['Paris-1']);
+    store.setFilter('asset', ['Paris-1']);
     store.clearFilters();
     expect(Object.keys(store.query().filters || {}).length).toBe(0);
   });
@@ -38,7 +38,7 @@ describe('TableState', () => {
     // ensure there is at least one warnings row in mocks
     const anyWarnings = MOCK_SERVERS.some((s) => s.warningsCount > 0);
     expect(anyWarnings).toBeTruthy();
-    store.setFilter('status' as any, ['Warnings']);
+    store.setFilter('status', ['Warnings']);
     const filtered = store.filtered();
     expect(filtered.every((f) => f.warningsCount > 0 || f.status === 'Warnings')).toBeTruthy();
   });

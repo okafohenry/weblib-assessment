@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { TableState } from '../state/table-state.store';
 import { InlineEditComponent } from './inline-edit.component';
 import { NewActionsMenuComponent } from './new-actions-menu.component';
+import { TitleFormatterPipe } from '../pipes/title-formatter-pipe';
 
 @Component({
   standalone: true,
   selector: 'app-data-table',
-  imports: [CommonModule, InlineEditComponent, NewActionsMenuComponent],
+  imports: [CommonModule, InlineEditComponent, NewActionsMenuComponent, TitleFormatterPipe],
   template: `
     <div class="table-wrapper">
       <table class="data-table" role="table">
@@ -23,7 +24,7 @@ import { NewActionsMenuComponent } from './new-actions-menu.component';
               (dragover)="dragOver($event)"
               (drop)="drop($event, i)"
             >
-              <button (click)="sort(col)">{{ col }}</button>
+              <p (click)="sort(col)">{{ col | titleFormatter }}</p>
             </th>
             <th>Actions</th>
           </tr>
@@ -33,6 +34,10 @@ import { NewActionsMenuComponent } from './new-actions-menu.component';
             *ngFor="let row of paged(); trackBy: trackById"
             (mouseenter)="hover(row.id)"
             (mouseleave)="hover(null)"
+            class="row"
+            [class.warningLow]="row.warningsCount > 1 && row.warningsCount < 5"
+            [class.warningHigh]="row.warningsCount > 4"
+            [class.hovered]="store.hoverRowId() === row.id"
           >
             <td>
               <input type="checkbox" [checked]="isSelected(row.id)" (change)="toggle(row.id)" />
@@ -46,13 +51,29 @@ import { NewActionsMenuComponent } from './new-actions-menu.component';
                     (cancel)="onCancel()"
                   ></app-inline-edit>
                 </ng-container>
+
+                <ng-container *ngSwitchCase="'status'">
+                  <span>{{ row.status }}</span>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'warningsCount'">
+                  <span [class.warn]="row.warningsCount > 1">{{ row.warningsCount }}</span>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'lastCommDate'">
+                  <span>{{ row.lastCommDate | date: 'short' }}</span>
+                </ng-container>
+
                 <ng-container *ngSwitchDefault>
                   {{ row[col] }}
                 </ng-container>
               </ng-container>
             </td>
             <td>
-              <app-new-actions-menu [rowId]="row.id"></app-new-actions-menu>
+              <app-new-actions-menu
+                *ngIf="store.hoverRowId() === row.id"
+                [rowId]="row.id"
+              ></app-new-actions-menu>
             </td>
           </tr>
         </tbody>
@@ -88,8 +109,22 @@ import { NewActionsMenuComponent } from './new-actions-menu.component';
         padding: 6px;
         text-align: left;
       }
+      .row:hover,
+      .row.hovered {
+        background: #ebebeb67;
+      }
       .table-wrapper {
         overflow: auto;
+      }
+      .warn {
+        color: orange;
+        font-weight: 600;
+      }
+      .warningLow {
+        background: #ffe4beff;
+      }
+      .warningHigh {
+        background: #ff3838ff;
       }
     `,
   ],
@@ -100,7 +135,9 @@ export class DataTableComponent {
   constructor(public store: TableState) {}
 
   get columns(): Array<keyof import('../data/mock-server.definition').Server> {
-    return this.store.query().columnOrder as Array<keyof import('../data/mock-server.definition').Server>;
+    return this.store.query().columnOrder as Array<
+      keyof import('../data/mock-server.definition').Server
+    >;
   }
 
   paged() {
@@ -115,7 +152,7 @@ export class DataTableComponent {
     return this.store.query();
   }
 
-  trackById(_: number, item: any) {
+  trackById(_: number, item: import('../data/mock-server.definition').Server) {
     return item.id;
   }
 
@@ -137,11 +174,11 @@ export class DataTableComponent {
     else this.store.clearSelection();
   }
 
-  sort(col: string) {
+  sort(col: keyof import('../data/mock-server.definition').Server) {
     const q = this.store.query();
     const cur = q.sorting;
     const dir = cur.columnId === col ? (cur.direction === 'asc' ? 'desc' : 'asc') : 'asc';
-    this.store.setSorting(col, dir as any);
+    this.store.setSorting(col, dir as 'asc' | 'desc');
   }
 
   dragStart(evt: DragEvent, index: number) {
@@ -161,7 +198,11 @@ export class DataTableComponent {
     this.dragIndex = null;
   }
 
-  onSave(row: any, column: string, value: any) {
+  onSave(
+    row: import('../data/mock-server.definition').Server,
+    column: keyof import('../data/mock-server.definition').Server,
+    value: string,
+  ) {
     this.store.saveEdit(row.id, column, value);
   }
 

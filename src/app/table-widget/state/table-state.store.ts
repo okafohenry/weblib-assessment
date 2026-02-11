@@ -1,9 +1,10 @@
 import { Injectable, signal, computed, WritableSignal } from '@angular/core';
 import { MOCK_SERVERS } from '../data/mock-server';
-import { TableQuery, FilterState } from './table-query.model';
+import { TableQuery, FilterState, FilterValue } from './table-query.model';
 import { Server } from '../data/mock-server.definition';
 import { FilterKey } from './filter.definition.model';
 import { applyFilters } from '../utils/filter.utils';
+import { sortRows } from '../utils/sort.utils';
 
 const DEFAULT_COLUMNS: Array<keyof Server> = [
   'serial',
@@ -50,10 +51,18 @@ export class TableState {
 
   readonly searchHistory = signal<string[]>([]);
 
-  // derived: filtered data
+  // number of servers with warningsCount > 1
+  readonly warningsCountGtOne = computed(
+    () => this._data().filter((r) => r.warningsCount > 1).length,
+  );
+
+  // derived: filtered data (with sorting applied)
   readonly filtered = computed(() => {
     const q = this.query();
-    return applyFilters(this._data(), q.filters);
+    const filtered = applyFilters(this._data(), q.filters);
+    const column = (q.sorting.columnId as keyof Server) || null;
+    const direction = q.sorting.direction as 'asc' | 'desc' | null;
+    return sortRows(filtered, column, direction);
   });
 
   // derived: paged view
@@ -65,7 +74,7 @@ export class TableState {
   });
 
   // actions
-  setFilter(key: FilterKey, value: any) {
+  setFilter(key: FilterKey, value: FilterValue) {
     const next: TableQuery = { ...this.query() };
     next.filters = { ...next.filters, [key]: value };
     // reset page
@@ -97,7 +106,7 @@ export class TableState {
     this.searchHistory.set(filtered);
   }
 
-  setSorting(columnId: string | null, direction: 'asc' | 'desc' | null) {
+  setSorting(columnId: keyof Server | null, direction: 'asc' | 'desc' | null) {
     const next = { ...this.query() };
     next.sorting = { columnId, direction };
     this.query.set(next);
@@ -146,7 +155,7 @@ export class TableState {
     this.editing.set({ rowId, columnId });
   }
 
-  saveEdit(rowId: string, columnId: string, value: any) {
+  saveEdit(rowId: string, columnId: keyof Server, value: Server[keyof Server]) {
     const data = this._data().map((r) => (r.id === rowId ? { ...r, [columnId]: value } : r));
     this._data.set(data);
     this.editing.set(null);
@@ -163,5 +172,19 @@ export class TableState {
       action,
       targets.map((t) => t.serial),
     );
+  }
+
+  getOptionCounts(key: FilterKey, options: string[]) {
+    const base = { ...(this.query().filters || {}) } as FilterState;
+    // remove current key so counts show effect of adding this option
+    delete base[key];
+    const counts: Record<string, number> = {};
+    for (const opt of options) {
+      const testFilters: FilterState = { ...base };
+      // multi-select filters are represented as arrays
+      testFilters[key] = [opt];
+      counts[opt] = applyFilters(this._data(), testFilters).length;
+    }
+    return counts;
   }
 }
